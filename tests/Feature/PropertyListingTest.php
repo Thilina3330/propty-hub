@@ -209,4 +209,23 @@ class PropertyListingTest extends TestCase
         $response->assertDontSee('<script>alert("xss")</script>', false);
         $response->assertSee('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; Safe House', false);
     }
+
+    public function test_storage_fallback_route_serves_public_property_images(): void
+    {
+        $relativePath = 'properties/test-fallback-' . uniqid('', true) . '.png';
+        $fullPath = storage_path('app/public/' . $relativePath);
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW1sAAAAASUVORK5CYII='
+        );
+
+        file_put_contents($fullPath, $pngBytes);
+
+        try {
+            $response = $this->get('/storage/' . $relativePath);
+
+            $response->assertOk();
+        } finally {
+            @unlink($fullPath);
+        }
+    }
 }
